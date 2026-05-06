@@ -1,0 +1,3028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Family Tree Pro - Advanced Genealogy Platform</title>
+    <script src="[d3js.org](https://d3js.org/d3.v7.min.js)"></script>
+    <script src="[cdnjs.cloudflare.com](https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js)"></script>
+    <script src="[html2canvas.hertzen.com](https://html2canvas.hertzen.com/dist/html2canvas.min.js)"></script>
+    <link href="[fonts.googleapis.com](https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap)" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #ec4899;
+            --accent: #14b8a6;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --dark: #1e1b4b;
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            --radius: 16px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4c1d95 100%);
+            min-height: 100vh;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        /* Main Layout */
+        .app-container {
+            display: flex;
+            height: 100vh;
+            position: relative;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 320px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+            transition: var(--transition);
+        }
+
+        .sidebar.collapsed {
+            width: 60px;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .app-title {
+            font-size: 18px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fff, #c7d2fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .sidebar.collapsed .app-title,
+        .sidebar.collapsed .sidebar-section h3,
+        .sidebar.collapsed .member-item span,
+        .sidebar.collapsed .stat-info {
+            display: none;
+        }
+
+        .sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+
+        .sidebar-section {
+            margin-bottom: 24px;
+        }
+
+        .sidebar-section h3 {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: rgba(255,255,255,0.5);
+            margin-bottom: 12px;
+            padding: 0 8px;
+        }
+
+        /* Search */
+        .search-box {
+            position: relative;
+            margin-bottom: 16px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 12px 16px 12px 44px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .search-box input:focus {
+            background: rgba(255,255,255,0.15);
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        .search-box input::placeholder {
+            color: rgba(255,255,255,0.4);
+        }
+
+        .search-box::before {
+            content: '🔍';
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 16px;
+        }
+
+        /* Filter Buttons */
+        .filter-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .filter-btn {
+            padding: 6px 12px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            color: rgba(255,255,255,0.7);
+            font-size: 12px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .filter-btn:hover, .filter-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+        }
+
+        /* Member List */
+        .member-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .member-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .member-item:hover {
+            background: rgba(255,255,255,0.1);
+            transform: translateX(4px);
+        }
+
+        .member-item.highlight {
+            background: rgba(99, 102, 241, 0.3);
+            border: 1px solid var(--primary);
+        }
+
+        .member-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+
+        .member-avatar-placeholder {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .member-item span {
+            font-size: 13px;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .stat-card {
+            background: rgba(255,255,255,0.08);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            transition: var(--transition);
+        }
+
+        .stat-card:hover {
+            background: rgba(255,255,255,0.12);
+            transform: translateY(-2px);
+        }
+
+        .stat-number {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: rgba(255,255,255,0.5);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 4px;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Toolbar */
+        .toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 24px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .toolbar-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .toolbar-center {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .toolbar-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .family-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .family-selector select {
+            padding: 10px 16px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 500;
+            outline: none;
+            cursor: pointer;
+            min-width: 180px;
+        }
+
+        .family-selector select option {
+            background: #312e81;
+            color: #fff;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            border: none;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            border: 1px solid var(--glass-border);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--success), #16a34a);
+            color: #fff;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger), #dc2626);
+            color: #fff;
+        }
+
+        .btn-icon {
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Tree Container */
+        .tree-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #tree-svg {
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+
+        #tree-svg:active {
+            cursor: grabbing;
+        }
+
+        /* Tree Nodes */
+        .node-card {
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .node-card:hover {
+            filter: brightness(1.1);
+        }
+
+        .node-card rect {
+            transition: var(--transition);
+        }
+
+        .node-card:hover rect {
+            filter: drop-shadow(0 0 20px currentColor);
+        }
+
+        .link {
+            fill: none;
+            stroke: rgba(255,255,255,0.3);
+            stroke-width: 2;
+        }
+
+        .link-adopted {
+            stroke-dasharray: 8, 4;
+            stroke: var(--warning);
+        }
+
+        .link-spouse {
+            stroke: var(--secondary);
+            stroke-width: 2;
+            stroke-dasharray: 4, 4;
+        }
+
+        /* Breadcrumbs */
+        .breadcrumbs {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 24px;
+            background: rgba(0,0,0,0.2);
+            font-size: 13px;
+        }
+
+        .breadcrumb-item {
+            color: rgba(255,255,255,0.6);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .breadcrumb-item:hover {
+            color: #fff;
+        }
+
+        .breadcrumb-item.active {
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .breadcrumb-separator {
+            color: rgba(255,255,255,0.3);
+        }
+
+        /* Zoom Controls */
+        .zoom-controls {
+            position: absolute;
+            bottom: 24px;
+            right: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 50;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: var(--transition);
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: linear-gradient(135deg, rgba(30, 27, 75, 0.95), rgba(49, 46, 129, 0.95));
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 32px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 85vh;
+            overflow-y: auto;
+            transform: scale(0.9) translateY(20px);
+            transition: var(--transition);
+            box-shadow: var(--shadow);
+        }
+
+        .modal-overlay.active .modal {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+
+        .modal-title {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .modal-close {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            cursor: pointer;
+            font-size: 20px;
+            transition: var(--transition);
+        }
+
+        .modal-close:hover {
+            background: var(--danger);
+        }
+
+        /* Form */
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .form-row.single {
+            grid-template-columns: 1fr;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group label {
+            font-size: 12px;
+            font-weight: 500;
+            color: rgba(255,255,255,0.7);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            padding: 12px 16px;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        .form-group select option {
+            background: #312e81;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            accent-color: var(--primary);
+        }
+
+        .checkbox-group label {
+            text-transform: none;
+            font-size: 14px;
+        }
+
+        .image-upload {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .image-preview {
+            width: 80px;
+            height: 80px;
+            border-radius: 16px;
+            background: rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .image-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .upload-btn {
+            flex: 1;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 24px;
+            padding-top: 24px;
+            border-top: 1px solid var(--glass-border);
+        }
+
+        /* Detail Panel */
+        .detail-panel {
+            position: fixed;
+            top: 0;
+            right: -450px;
+            width: 450px;
+            height: 100vh;
+            background: linear-gradient(135deg, rgba(30, 27, 75, 0.98), rgba(49, 46, 129, 0.98));
+            backdrop-filter: blur(20px);
+            border-left: 1px solid var(--glass-border);
+            z-index: 200;
+            transition: var(--transition);
+            overflow-y: auto;
+        }
+
+        .detail-panel.active {
+            right: 0;
+        }
+
+        .detail-header {
+            position: relative;
+            padding: 24px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            text-align: center;
+        }
+
+        .detail-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 32px;
+            height: 32px;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            cursor: pointer;
+            font-size: 18px;
+            transition: var(--transition);
+        }
+
+        .detail-close:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .detail-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 24px;
+            margin: 0 auto 16px;
+            overflow: hidden;
+            border: 4px solid rgba(255,255,255,0.3);
+        }
+
+        .detail-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .detail-avatar-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            background: rgba(255,255,255,0.2);
+        }
+
+        .detail-name {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .detail-dates {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .detail-badges {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 12px;
+        }
+
+        .badge {
+            padding: 4px 12px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .badge-adopted {
+            background: var(--warning);
+            color: #000;
+        }
+
+        .badge-deceased {
+            background: rgba(0,0,0,0.3);
+        }
+
+        .detail-body {
+            padding: 24px;
+        }
+
+        .detail-section {
+            margin-bottom: 24px;
+        }
+
+        .detail-section h4 {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: rgba(255,255,255,0.5);
+            margin-bottom: 12px;
+        }
+
+        .detail-info-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .detail-info-row:last-child {
+            border-bottom: none;
+        }
+
+        .detail-info-icon {
+            width: 32px;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        .detail-info-content {
+            flex: 1;
+        }
+
+        .detail-info-label {
+            font-size: 11px;
+            color: rgba(255,255,255,0.5);
+            text-transform: uppercase;
+        }
+
+        .detail-info-value {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .detail-notes {
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 16px;
+            font-size: 14px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+
+        .detail-actions {
+            display: flex;
+            gap: 12px;
+            padding: 24px;
+            border-top: 1px solid var(--glass-border);
+        }
+
+        .detail-actions .btn {
+            flex: 1;
+        }
+
+        /* Relationship Panel */
+        .relationship-panel {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(150%);
+            background: linear-gradient(135deg, rgba(30, 27, 75, 0.95), rgba(49, 46, 129, 0.95));
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 20px 32px;
+            z-index: 150;
+            transition: var(--transition);
+            box-shadow: var(--shadow);
+        }
+
+        .relationship-panel.active {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .relationship-content {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .relationship-member {
+            text-align: center;
+        }
+
+        .relationship-member-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 16px;
+            margin-bottom: 8px;
+            overflow: hidden;
+        }
+
+        .relationship-member-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .relationship-member-name {
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .relationship-result {
+            text-align: center;
+            min-width: 120px;
+        }
+
+        .relationship-type {
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .relationship-close {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 28px;
+            height: 28px;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        /* Toast */
+        .toast-container {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .toast {
+            padding: 16px 24px;
+            background: linear-gradient(135deg, rgba(30, 27, 75, 0.95), rgba(49, 46, 129, 0.95));
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideIn 0.3s ease;
+            box-shadow: var(--shadow);
+        }
+
+        .toast.success {
+            border-left: 4px solid var(--success);
+        }
+
+        .toast.error {
+            border-left: 4px solid var(--danger);
+        }
+
+        .toast.info {
+            border-left: 4px solid var(--primary);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Empty State */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            padding: 48px;
+        }
+
+        .empty-state-icon {
+            font-size: 80px;
+            margin-bottom: 24px;
+            opacity: 0.5;
+        }
+
+        .empty-state-title {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .empty-state-text {
+            color: rgba(255,255,255,0.6);
+            margin-bottom: 24px;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .sidebar {
+                position: fixed;
+                left: -320px;
+                z-index: 300;
+            }
+
+            .sidebar.open {
+                left: 0;
+            }
+
+            .sidebar-toggle-mobile {
+                display: flex !important;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .toolbar {
+                padding: 12px 16px;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .modal {
+                padding: 24px;
+                width: 95%;
+            }
+
+            .detail-panel {
+                width: 100%;
+                right: -100%;
+            }
+        }
+
+        .sidebar-toggle-mobile {
+            display: none;
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 250;
+        }
+
+        /* Dropdown Menu */
+        .dropdown {
+            position: relative;
+        }
+
+        .dropdown-menu {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 8px;
+            background: linear-gradient(135deg, rgba(30, 27, 75, 0.98), rgba(49, 46, 129, 0.98));
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 8px;
+            min-width: 180px;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: var(--transition);
+            z-index: 100;
+        }
+
+        .dropdown.active .dropdown-menu {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .dropdown-item:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .dropdown-divider {
+            height: 1px;
+            background: var(--glass-border);
+            margin: 8px 0;
+        }
+
+        /* Confirmation Dialog */
+        .confirm-dialog {
+            text-align: center;
+        }
+
+        .confirm-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+
+        .confirm-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .confirm-text {
+            color: rgba(255,255,255,0.7);
+            margin-bottom: 24px;
+        }
+
+        .confirm-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        /* Color picker grid */
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 8px;
+        }
+
+        .color-option {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: var(--transition);
+        }
+
+        .color-option:hover, .color-option.selected {
+            border-color: #fff;
+            transform: scale(1.1);
+        }
+
+        /* Undo/Redo */
+        .history-controls {
+            display: flex;
+            gap: 4px;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.05);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.2);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Mobile Sidebar Toggle -->
+        <button class="btn btn-secondary btn-icon sidebar-toggle-mobile" onclick="toggleMobileSidebar()">☰</button>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">🌳</div>
+                <span class="app-title">Family Tree Pro</span>
+            </div>
+
+            <div class="sidebar-content">
+                <!-- Search -->
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="Search members..." oninput="searchMembers(this.value)">
+                </div>
+
+                <!-- Filters -->
+                <div class="filter-row">
+                    <button class="filter-btn active" data-filter="all" onclick="setFilter('all')">All</button>
+                    <button class="filter-btn" data-filter="alive" onclick="setFilter('alive')">Alive</button>
+                    <button class="filter-btn" data-filter="deceased" onclick="setFilter('deceased')">Deceased</button>
+                </div>
+
+                <!-- Stats -->
+                <div class="sidebar-section">
+                    <h3>Statistics</h3>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-number" id="statTotal">0</div>
+                            <div class="stat-label">Members</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number" id="statGenerations">0</div>
+                            <div class="stat-label">Generations</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number" id="statAlive">0</div>
+                            <div class="stat-label">Living</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number" id="statBirthdays">0</div>
+                            <div class="stat-label">Birthdays Soon</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Member List -->
+                <div class="sidebar-section">
+                    <h3>Family Members</h3>
+                    <div class="member-list" id="memberList"></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Toolbar -->
+            <div class="toolbar">
+                <div class="toolbar-left">
+                    <div class="family-selector">
+                        <select id="familySelect" onchange="switchFamily(this.value)"></select>
+                        <button class="btn btn-secondary btn-icon" onclick="openNewFamilyModal()" title="New Family">➕</button>
+                        <button class="btn btn-secondary btn-icon" onclick="openRenameFamilyModal()" title="Rename Family">✏️</button>
+                        <button class="btn btn-secondary btn-icon" onclick="confirmDeleteFamily()" title="Delete Family">🗑️</button>
+                    </div>
+                </div>
+
+                <div class="toolbar-center">
+                    <div class="history-controls">
+                        <button class="btn btn-secondary btn-icon" id="undoBtn" onclick="undo()" disabled title="Undo">↩️</button>
+                        <button class="btn btn-secondary btn-icon" id="redoBtn" onclick="redo()" disabled title="Redo">↪️</button>
+                    </div>
+                    <button class="btn btn-primary" onclick="openAddMemberModal()">
+                        <span>➕</span> Add Member
+                    </button>
+                    <button class="btn btn-secondary" onclick="openRelationshipFinder()">
+                        <span>🔗</span> Find Relationship
+                    </button>
+                </div>
+
+                <div class="toolbar-right">
+                    <div class="dropdown" id="exportDropdown">
+                        <button class="btn btn-secondary" onclick="toggleDropdown('exportDropdown')">
+                            <span>📥</span> Export ▼
+                        </button>
+                        <div class="dropdown-menu">
+                            <div class="dropdown-item" onclick="exportJSON()">📄 Export JSON</div>
+                            <div class="dropdown-item" onclick="exportPDF('all')">📑 Export PDF (All)</div>
+                            <div class="dropdown-item" onclick="exportPDF('male')">📑 Export PDF (Male Line)</div>
+                            <div class="dropdown-divider"></div>
+                            <div class="dropdown-item" onclick="exportPNG('all')">🖼️ Export PNG (All)</div>
+                            <div class="dropdown-item" onclick="exportPNG('male')">🖼️ Export PNG (Male Line)</div>
+                            <div class="dropdown-divider"></div>
+                            <div class="dropdown-item" onclick="saveForGitHub()">🌐 Save for GitHub</div>
+                        </div>
+                    </div>
+                    <div class="dropdown" id="importDropdown">
+                        <button class="btn btn-secondary" onclick="toggleDropdown('importDropdown')">
+                            <span>📤</span> Import ▼
+                        </button>
+                        <div class="dropdown-menu">
+                            <div class="dropdown-item" onclick="document.getElementById('importFile').click()">📂 Import JSON</div>
+                        </div>
+                    </div>
+                    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+                    <button class="btn btn-success" onclick="saveData()">
+                        <span>💾</span> Save
+                    </button>
+                </div>
+            </div>
+
+            <!-- Breadcrumbs -->
+            <div class="breadcrumbs" id="breadcrumbs">
+                <span class="breadcrumb-item active">Main Tree</span>
+            </div>
+
+            <!-- Tree Container -->
+            <div class="tree-container" id="treeContainer">
+                <svg id="tree-svg"></svg>
+                <div class="empty-state" id="emptyState">
+                    <div class="empty-state-icon">🌱</div>
+                    <h2 class="empty-state-title">Start Your Family Tree</h2>
+                    <p class="empty-state-text">Add your first family member to begin building your genealogy</p>
+                    <button class="btn btn-primary" onclick="openAddMemberModal()">
+                        <span>➕</span> Add First Member
+                    </button>
+                </div>
+            </div>
+
+            <!-- Zoom Controls -->
+            <div class="zoom-controls">
+                <button class="btn btn-secondary btn-icon" onclick="zoomIn()" title="Zoom In">➕</button>
+                <button class="btn btn-secondary btn-icon" onclick="zoomOut()" title="Zoom Out">➖</button>
+                <button class="btn btn-secondary btn-icon" onclick="resetZoom()" title="Reset View">🎯</button>
+            </div>
+        </main>
+
+        <!-- Detail Panel -->
+        <aside class="detail-panel" id="detailPanel">
+            <div class="detail-header" id="detailHeader">
+                <button class="detail-close" onclick="closeDetailPanel()">✕</button>
+                <div class="detail-avatar" id="detailAvatar"></div>
+                <h2 class="detail-name" id="detailName"></h2>
+                <p class="detail-dates" id="detailDates"></p>
+                <div class="detail-badges" id="detailBadges"></div>
+            </div>
+            <div class="detail-body" id="detailBody"></div>
+            <div class="detail-actions">
+                <button class="btn btn-secondary" onclick="editCurrentMember()">✏️ Edit</button>
+                <button class="btn btn-primary" onclick="viewMemberSubtree()">👨‍👩‍👧 View Family</button>
+                <button class="btn btn-danger" onclick="confirmDeleteMember()">🗑️ Delete</button>
+            </div>
+        </aside>
+
+        <!-- Relationship Panel -->
+        <div class="relationship-panel" id="relationshipPanel">
+            <button class="relationship-close" onclick="closeRelationshipPanel()">✕</button>
+            <div class="relationship-content" id="relationshipContent"></div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Member Modal -->
+    <div class="modal-overlay" id="memberModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title" id="memberModalTitle">Add Family Member</h2>
+                <button class="modal-close" onclick="closeMemberModal()">✕</button>
+            </div>
+            <form id="memberForm" onsubmit="saveMember(event)">
+                <input type="hidden" id="memberId">
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Full Name *</label>
+                        <input type="text" id="memberName" required placeholder="Enter full name">
+                    </div>
+                    <div class="form-group">
+                        <label>Gender *</label>
+                        <select id="memberGender" required>
+                            <option value="">Select gender</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Date of Birth *</label>
+                        <input type="date" id="memberDob" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Date of Death</label>
+                        <input type="date" id="memberDeath">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Parent</label>
+                        <select id="memberParent">
+                            <option value="">None (Root member)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Second Parent</label>
+                        <select id="memberSecondParent">
+                            <option value="">None</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Spouse Name</label>
+                        <input type="text" id="memberSpouse" placeholder="Enter spouse name">
+                    </div>
+                    <div class="form-group">
+                        <label>Marriage Date</label>
+                        <input type="date" id="memberMarriage">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Country</label>
+                        <select id="memberCountry" onchange="loadStates()">
+                            <option value="">Select country</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>State/Province</label>
+                        <select id="memberState" onchange="loadCities()">
+                            <option value="">Select state</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>City</label>
+                        <input type="text" id="memberCity" placeholder="Enter city" list="citySuggestions">
+                        <datalist id="citySuggestions"></datalist>
+                    </div>
+                    <div class="form-group">
+                        <label>Card Color</label>
+                        <div class="color-grid" id="colorGrid"></div>
+                    </div>
+                </div>
+
+                <div class="form-row single">
+                    <div class="form-group">
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="memberAdopted" onchange="toggleAdoptionFields()">
+                            <label for="memberAdopted">Is Adopted Child</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-row" id="adoptionFields" style="display:none">
+                    <div class="form-group">
+                        <label>Biological Parent</label>
+                        <select id="memberBioParent">
+                            <option value="">Unknown</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row single">
+                    <div class="form-group">
+                        <label>Profile Picture</label>
+                        <div class="image-upload">
+                            <div class="image-preview" id="imagePreview">👤</div>
+                            <input type="file" id="memberImage" accept="image/*" style="display:none" onchange="previewImage(event)">
+                            <button type="button" class="btn btn-secondary upload-btn" onclick="document.getElementById('memberImage').click()">
+                                📷 Upload Photo
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-row single">
+                    <div class="form-group">
+                        <label>Notes / Biography</label>
+                        <textarea id="memberNotes" placeholder="Add notes about this family member..."></textarea>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeMemberModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Member</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- New Family Modal -->
+    <div class="modal-overlay" id="newFamilyModal">
+        <div class="modal" style="max-width: 400px">
+            <div class="modal-header">
+                <h2 class="modal-title">Create New Family</h2>
+                <button class="modal-close" onclick="closeNewFamilyModal()">✕</button>
+            </div>
+            <form onsubmit="createNewFamily(event)">
+                <div class="form-row single">
+                    <div class="form-group">
+                        <label>Family Name *</label>
+                        <input type="text" id="newFamilyName" required placeholder="e.g., Smith Family">
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeNewFamilyModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Family</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Rename Family Modal -->
+    <div class="modal-overlay" id="renameFamilyModal">
+        <div class="modal" style="max-width: 400px">
+            <div class="modal-header">
+                <h2 class="modal-title">Rename Family</h2>
+                <button class="modal-close" onclick="closeRenameFamilyModal()">✕</button>
+            </div>
+            <form onsubmit="renameFamily(event)">
+                <div class="form-row single">
+                    <div class="form-group">
+                        <label>Family Name *</label>
+                        <input type="text" id="renameFamilyName" required>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeRenameFamilyModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Rename</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Relationship Finder Modal -->
+    <div class="modal-overlay" id="relationshipModal">
+        <div class="modal" style="max-width: 500px">
+            <div class="modal-header">
+                <h2 class="modal-title">Find Relationship</h2>
+                <button class="modal-close" onclick="closeRelationshipModal()">✕</button>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>First Person</label>
+                    <select id="relationPerson1">
+                        <option value="">Select person</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Second Person</label>
+                    <select id="relationPerson2">
+                        <option value="">Select person</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeRelationshipModal()">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="findRelationship()">Find Relationship</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Delete Modal -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal" style="max-width: 400px">
+            <div class="confirm-dialog">
+                <div class="confirm-icon" id="confirmIcon">⚠️</div>
+                <h3 class="confirm-title" id="confirmTitle">Are you sure?</h3>
+                <p class="confirm-text" id="confirmText">This action cannot be undone.</p>
+                <div class="confirm-actions">
+                    <button class="btn btn-secondary" onclick="closeConfirmModal()">Cancel</button>
+                    <button class="btn btn-danger" id="confirmBtn" onclick="confirmAction()">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // ==================== DATA STRUCTURES ====================
+        const COLORS = [
+            '#6366f1', '#8b5cf6', '#a855f7', '#d946ef',
+            '#ec4899', '#f43f5e', '#ef4444', '#f97316',
+            '#f59e0b', '#eab308', '#84cc16', '#22c55e',
+            '#14b8a6', '#06b6d4', '#0ea5e9', '#3b82f6'
+        ];
+
+        const LOCATIONS = {
+            'United States': {
+                'California': ['Los Angeles', 'San Francisco', 'San Diego', 'San Jose'],
+                'New York': ['New York City', 'Buffalo', 'Albany', 'Rochester'],
+                'Texas': ['Houston', 'Dallas', 'Austin', 'San Antonio'],
+                'Florida': ['Miami', 'Orlando', 'Tampa', 'Jacksonville']
+            },
+            'United Kingdom': {
+                'England': ['London', 'Manchester', 'Birmingham', 'Liverpool'],
+                'Scotland': ['Edinburgh', 'Glasgow', 'Aberdeen', 'Dundee'],
+                'Wales': ['Cardiff', 'Swansea', 'Newport', 'Wrexham']
+            },
+            'Canada': {
+                'Ontario': ['Toronto', 'Ottawa', 'Mississauga', 'Hamilton'],
+                'Quebec': ['Montreal', 'Quebec City', 'Laval', 'Gatineau'],
+                'British Columbia': ['Vancouver', 'Victoria', 'Burnaby', 'Surrey']
+            },
+            'Australia': {
+                'New South Wales': ['Sydney', 'Newcastle', 'Wollongong'],
+                'Victoria': ['Melbourne', 'Geelong', 'Ballarat'],
+                'Queensland': ['Brisbane', 'Gold Coast', 'Cairns']
+            },
+            'India': {
+                'Maharashtra': ['Mumbai', 'Pune', 'Nagpur', 'Nashik'],
+                'Karnataka': ['Bangalore', 'Mysore', 'Mangalore'],
+                'Tamil Nadu': ['Chennai', 'Coimbatore', 'Madurai'],
+                'Delhi': ['New Delhi', 'Noida', 'Gurgaon']
+            }
+        };
+
+        let appData = {
+            families: {},
+            currentFamilyId: null
+        };
+
+        let currentMemberId = null;
+        let selectedColor = COLORS[0];
+        let imageData = null;
+        let confirmCallback = null;
+        let viewStack = [];
+        let currentRootId = null;
+
+        // History for undo/redo
+        let historyStack = [];
+        let historyIndex = -1;
+        const MAX_HISTORY = 50;
+
+        // D3 zoom behavior
+        let svg, g, zoom;
+        let currentFilter = 'all';
+        let searchQuery = '';
+
+        // ==================== INITIALIZATION ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            initSvg();
+            initColorGrid();
+            initLocationDropdowns();
+            renderApp();
+        });
+
+        function initSvg() {
+            svg = d3.select('#tree-svg');
+            g = svg.append('g');
+
+            zoom = d3.zoom()
+                .scaleExtent([0.1, 3])
+                .on('zoom', (event) => {
+                    g.attr('transform', event.transform);
+                });
+
+            svg.call(zoom);
+        }
+
+        function initColorGrid() {
+            const grid = document.getElementById('colorGrid');
+            grid.innerHTML = COLORS.map(color => `
+                <div class="color-option ${color === selectedColor ? 'selected' : ''}" 
+                     style="background: ${color}" 
+                     onclick="selectColor('${color}', this)"></div>
+            `).join('');
+        }
+
+        function initLocationDropdowns() {
+            const countrySelect = document.getElementById('memberCountry');
+            countrySelect.innerHTML = '<option value="">Select country</option>' +
+                Object.keys(LOCATIONS).map(c => `<option value="${c}">${c}</option>`).join('');
+        }
+
+        function selectColor(color, element) {
+            selectedColor = color;
+            document.querySelectorAll('.color-option').forEach(el => el.classList.remove('selected'));
+            element.classList.add('selected');
+        }
+
+        // ==================== DATA MANAGEMENT ====================
+        function loadData() {
+            const saved = localStorage.getItem('familyTreePro');
+            if (saved) {
+                try {
+                    appData = JSON.parse(saved);
+                } catch (e) {
+                    console.error('Failed to load data:', e);
+                    initDefaultData();
+                }
+            } else {
+                initDefaultData();
+            }
+
+            // Check for embedded data (GitHub deployment)
+            if (typeof EMBEDDED_DATA !== 'undefined') {
+                appData = EMBEDDED_DATA;
+            }
+        }
+
+        function initDefaultData() {
+            const defaultId = generateId();
+            appData = {
+                families: {
+                    [defaultId]: {
+                        id: defaultId,
+                        name: 'My Family',
+                        members: []
+                    }
+                },
+                currentFamilyId: defaultId
+            };
+        }
+
+        function saveData() {
+            localStorage.setItem('familyTreePro', JSON.stringify(appData));
+            showToast('Data saved successfully!', 'success');
+        }
+
+        function saveToHistory() {
+            // Remove future states if we're in the middle of history
+            historyStack = historyStack.slice(0, historyIndex + 1);
+
+            // Add current state
+            historyStack.push(JSON.stringify(appData));
+
+            // Limit history size
+            if (historyStack.length > MAX_HISTORY) {
+                historyStack.shift();
+            }
+
+            historyIndex = historyStack.length - 1;
+            updateHistoryButtons();
+        }
+
+        function undo() {
+            if (historyIndex > 0) {
+                historyIndex--;
+                appData = JSON.parse(historyStack[historyIndex]);
+                renderApp();
+                updateHistoryButtons();
+            }
+        }
+
+        function redo() {
+            if (historyIndex < historyStack.length - 1) {
+                historyIndex++;
+                appData = JSON.parse(historyStack[historyIndex]);
+                renderApp();
+                updateHistoryButtons();
+            }
+        }
+
+        function updateHistoryButtons() {
+            document.getElementById('undoBtn').disabled = historyIndex <= 0;
+            document.getElementById('redoBtn').disabled = historyIndex >= historyStack.length - 1;
+        }
+
+        function generateId() {
+            return 'id_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        }
+
+        function getCurrentFamily() {
+            return appData.families[appData.currentFamilyId] || { members: [] };
+        }
+
+        function getMember(id) {
+            return getCurrentFamily().members.find(m => m.id === id);
+        }
+
+        // ==================== RENDERING ====================
+        function renderApp() {
+            renderFamilySelector();
+            renderMemberList();
+            renderStats();
+            renderTree();
+            updateEmptyState();
+        }
+
+        function renderFamilySelector() {
+            const select = document.getElementById('familySelect');
+            select.innerHTML = Object.values(appData.families).map(f =>
+                `<option value="${f.id}" ${f.id === appData.currentFamilyId ? 'selected' : ''}>${f.name}</option>`
+            ).join('');
+        }
+
+        function renderMemberList() {
+            const list = document.getElementById('memberList');
+            const family = getCurrentFamily();
+            let members = [...family.members];
+
+            // Apply search
+            if (searchQuery) {
+                members = members.filter(m =>
+                    m.name.toLowerCase().includes(searchQuery.toLowerCase())
+                );
+            }
+
+            // Apply filter
+            if (currentFilter === 'alive') {
+                members = members.filter(m => !m.deathDate);
+            } else if (currentFilter === 'deceased') {
+                members = members.filter(m => m.deathDate);
+            }
+
+            list.innerHTML = members.map(member => `
+                <div class="member-item ${currentMemberId === member.id ? 'highlight' : ''}" 
+                     onclick="showMemberDetail('${member.id}')">
+                    ${member.image ?
+                    `<img class="member-avatar" src="${member.image}" alt="${member.name}">` :
+                    `<div class="member-avatar-placeholder" style="background: ${member.color}">${getInitials(member.name)}</div>`
+                }
+                    <span>${member.name}</span>
+                </div>
+            `).join('');
+
+            if (members.length === 0) {
+                list.innerHTML = '<p style="color: rgba(255,255,255,0.5); text-align: center; padding: 20px;">No members found</p>';
+            }
+        }
+
+        function renderStats() {
+            const family = getCurrentFamily();
+            const members = family.members;
+
+            document.getElementById('statTotal').textContent = members.length;
+            document.getElementById('statAlive').textContent = members.filter(m => !m.deathDate).length;
+            document.getElementById('statGenerations').textContent = calculateGenerations(members);
+            document.getElementById('statBirthdays').textContent = getUpcomingBirthdays(members).length;
+        }
+
+        function calculateGenerations(members) {
+            if (members.length === 0) return 0;
+
+            const roots = members.filter(m => !m.parentId);
+            if (roots.length === 0) return 1;
+
+            function getDepth(member, depth = 1) {
+                const children = members.filter(m => m.parentId === member.id);
+                if (children.length === 0) return depth;
+                return Math.max(...children.map(c => getDepth(c, depth + 1)));
+            }
+
+            return Math.max(...roots.map(r => getDepth(r)));
+        }
+
+        function getUpcomingBirthdays(members) {
+            const today = new Date();
+            const upcoming = [];
+
+            members.forEach(member => {
+                if (member.dob && !member.deathDate) {
+                    const bday = new Date(member.dob);
+                    const thisYearBday = new Date(today.getFullYear(), bday.getMonth(), bday.getDate());
+
+                    if (thisYearBday < today) {
+                        thisYearBday.setFullYear(today.getFullYear() + 1);
+                    }
+
+                    const daysUntil = Math.ceil((thisYearBday - today) / (1000 * 60 * 60 * 24));
+                    if (daysUntil <= 30) {
+                        upcoming.push({ member, daysUntil });
+                    }
+                }
+            });
+
+            return upcoming.sort((a, b) => a.daysUntil - b.daysUntil);
+        }
+
+        function updateEmptyState() {
+            const family = getCurrentFamily();
+            const isEmpty = family.members.length === 0;
+            document.getElementById('emptyState').style.display = isEmpty ? 'flex' : 'none';
+            document.getElementById('tree-svg').style.display = isEmpty ? 'none' : 'block';
+        }
+
+        // ==================== TREE RENDERING ====================
+        function renderTree() {
+            const family = getCurrentFamily();
+            if (family.members.length === 0) return;
+
+            g.selectAll('*').remove();
+
+            // Build hierarchy
+            const rootId = currentRootId || findRootMember(family.members);
+            if (!rootId) return;
+
+            const hierarchyData = buildHierarchy(family.members, rootId);
+            if (!hierarchyData) return;
+
+            const root = d3.hierarchy(hierarchyData);
+
+            // Calculate layout
+            const treeLayout = d3.tree()
+                .nodeSize([220, 180])
+                .separation((a, b) => a.parent === b.parent ? 1.2 : 1.5);
+
+            treeLayout(root);
+
+            // Draw links
+            const links = g.selectAll('.link')
+                .data(root.links())
+                .enter()
+                .append('path')
+                .attr('class', d => {
+                    const child = d.target.data;
+                    if (child.isAdopted) return 'link link-adopted';
+                    return 'link';
+                })
+                .attr('d', d3.linkVertical()
+                    .x(d => d.x)
+                    .y(d => d.y)
+                );
+
+            // Draw adoption links to biological parents
+            family.members.filter(m => m.isAdopted && m.originalParentId).forEach(member => {
+                const bioParent = getMember(member.originalParentId);
+                if (bioParent) {
+                    const memberNode = root.descendants().find(d => d.data.id === member.id);
+                    const bioNode = root.descendants().find(d => d.data.id === bioParent.id);
+
+                    if (memberNode && bioNode) {
+                        g.append('path')
+                            .attr('class', 'link link-adopted')
+                            .attr('d', `M${memberNode.x},${memberNode.y} Q${(memberNode.x + bioNode.x) / 2},${(memberNode.y + bioNode.y) / 2 - 50} ${bioNode.x},${bioNode.y + 100}`)
+                            .style('stroke', '#f59e0b')
+                            .style('opacity', 0.5);
+                    }
+                }
+            });
+
+            // Draw nodes
+            const nodes = g.selectAll('.node')
+                .data(root.descendants())
+                .enter()
+                .append('g')
+                .attr('class', 'node-card')
+                .attr('transform', d => `translate(${d.x - 90},${d.y - 50})`)
+                .on('click', (event, d) => showMemberDetail(d.data.id))
+                .on('dblclick', (event, d) => viewSubtree(d.data.id));
+
+            // Node background
+            nodes.append('rect')
+                .attr('width', 180)
+                .attr('height', 100)
+                .attr('rx', 16)
+                .attr('fill', d => d.data.color || COLORS[0])
+                .attr('opacity', 0.9)
+                .style('filter', 'drop-shadow(0 4px 12px rgba(0,0,0,0.3))');
+
+            // Profile image or initials
+            nodes.each(function(d) {
+                const node = d3.select(this);
+
+                if (d.data.image) {
+                    // Clip path for rounded image
+                    const clipId = `clip-${d.data.id}`;
+                    node.append('clipPath')
+                        .attr('id', clipId)
+                        .append('rect')
+                        .attr('x', 12)
+                        .attr('y', 12)
+                        .attr('width', 50)
+                        .attr('height', 50)
+                        .attr('rx', 12);
+
+                    node.append('image')
+                        .attr('x', 12)
+                        .attr('y', 12)
+                        .attr('width', 50)
+                        .attr('height', 50)
+                        .attr('href', d.data.image)
+                        .attr('clip-path', `url(#${clipId})`)
+                        .attr('preserveAspectRatio', 'xMidYMid slice');
+                } else {
+                    node.append('rect')
+                        .attr('x', 12)
+                        .attr('y', 12)
+                        .attr('width', 50)
+                        .attr('height', 50)
+                        .attr('rx', 12)
+                        .attr('fill', 'rgba(255,255,255,0.2)');
+
+                    node.append('text')
+                        .attr('x', 37)
+                        .attr('y', 45)
+                        .attr('text-anchor', 'middle')
+                        .attr('fill', '#fff')
+                        .attr('font-size', '18px')
+                        .attr('font-weight', 'bold')
+                        .text(getInitials(d.data.name));
+                }
+            });
+
+            // Name
+            nodes.append('text')
+                .attr('x', 70)
+                .attr('y', 28)
+                .attr('fill', '#fff')
+                .attr('font-size', '13px')
+                .attr('font-weight', '600')
+                .text(d => truncate(d.data.name, 12));
+
+            // Years
+            nodes.append('text')
+                .attr('x', 70)
+                .attr('y', 44)
+                .attr('fill', 'rgba(255,255,255,0.8)')
+                .attr('font-size', '11px')
+                .text(d => getYearRange(d.data));
+
+            // Gender icon
+            nodes.append('text')
+                .attr('x', 70)
+                .attr('y', 60)
+                .attr('font-size', '12px')
+                .text(d => d.data.gender === 'male' ? '♂️' : d.data.gender === 'female' ? '♀️' : '⚧️');
+
+            // Location
+            nodes.append('text')
+                .attr('x', 85)
+                .attr('y', 60)
+                .attr('fill', 'rgba(255,255,255,0.7)')
+                .attr('font-size', '10px')
+                .text(d => d.data.location?.city ? `📍 ${truncate(d.data.location.city, 10)}` : '');
+
+            // Spouse info
+            nodes.append('text')
+                .attr('x', 12)
+                .attr('y', 82)
+                .attr('fill', 'rgba(255,255,255,0.8)')
+                .attr('font-size', '10px')
+                .text(d => d.data.spouseName ? `💑 ${truncate(d.data.spouseName, 18)}` : '');
+
+            // Adoption badge
+            nodes.filter(d => d.data.isAdopted)
+                .append('rect')
+                .attr('x', 140)
+                .attr('y', 8)
+                .attr('width', 32)
+                .attr('height', 18)
+                .attr('rx', 9)
+                .attr('fill', '#f59e0b');
+
+            nodes.filter(d => d.data.isAdopted)
+                .append('text')
+                .attr('x', 156)
+                .attr('y', 21)
+                .attr('text-anchor', 'middle')
+                .attr('fill', '#000')
+                .attr('font-size', '10px')
+                .text('🏠');
+
+            // Generation number
+            nodes.append('text')
+                .attr('x', 168)
+                .attr('y', 92)
+                .attr('text-anchor', 'end')
+                .attr('fill', 'rgba(255,255,255,0.5)')
+                .attr('font-size', '10px')
+                .text(d => `G${d.depth + 1}`);
+
+            // Center the tree
+            setTimeout(() => resetZoom(), 100);
+        }
+
+        function buildHierarchy(members, rootId) {
+            const root = members.find(m => m.id === rootId);
+            if (!root) return null;
+
+            function buildNode(member) {
+                const node = { ...member };
+                const children = members.filter(m => m.parentId === member.id || m.secondParentId === member.id);
+                if (children.length > 0) {
+                    node.children = children.map(c => buildNode(c));
+                }
+                return node;
+            }
+
+            return buildNode(root);
+        }
+
+        function findRootMember(members) {
+            if (members.length === 0) return null;
+
+            // Find members with no parents
+            const roots = members.filter(m => !m.parentId);
+            if (roots.length > 0) return roots[0].id;
+
+            // If all have parents, find the oldest generation
+            return members[0].id;
+        }
+
+        // ==================== MEMBER OPERATIONS ====================
+        function openAddMemberModal() {
+            document.getElementById('memberModalTitle').textContent = 'Add Family Member';
+            document.getElementById('memberId').value = '';
+            document.getElementById('memberForm').reset();
+            imageData = null;
+            selectedColor = COLORS[Math.floor(Math.random() * COLORS.length)];
+            initColorGrid();
+            document.getElementById('imagePreview').innerHTML = '👤';
+            document.getElementById('adoptionFields').style.display = 'none';
+
+            populateParentDropdowns();
+            document.getElementById('memberModal').classList.add('active');
+        }
+
+        function openEditMemberModal(member) {
+            document.getElementById('memberModalTitle').textContent = 'Edit Family Member';
+            document.getElementById('memberId').value = member.id;
+            document.getElementById('memberName').value = member.name;
+            document.getElementById('memberGender').value = member.gender;
+            document.getElementById('memberDob').value = member.dob || '';
+            document.getElementById('memberDeath').value = member.deathDate || '';
+            document.getElementById('memberSpouse').value = member.spouseName || '';
+            document.getElementById('memberMarriage').value = member.marriageDate || '';
+            document.getElementById('memberNotes').value = member.notes || '';
+            document.getElementById('memberAdopted').checked = member.isAdopted || false;
+
+            selectedColor = member.color || COLORS[0];
+            initColorGrid();
+
+            imageData = member.image || null;
+            if (member.image) {
+                document.getElementById('imagePreview').innerHTML = `<img src="${member.image}">`;
+            } else {
+                document.getElementById('imagePreview').innerHTML = '👤';
+            }
+
+            // Location
+            if (member.location) {
+                document.getElementById('memberCountry').value = member.location.country || '';
+                loadStates();
+                setTimeout(() => {
+                    document.getElementById('memberState').value = member.location.state || '';
+                    loadCities();
+                    setTimeout(() => {
+                        document.getElementById('memberCity').value = member.location.city || '';
+                    }, 50);
+                }, 50);
+            }
+
+            populateParentDropdowns(member.id);
+            document.getElementById('memberParent').value = member.parentId || '';
+            document.getElementById('memberSecondParent').value = member.secondParentId || '';
+
+            toggleAdoptionFields();
+            if (member.isAdopted) {
+                document.getElementById('memberBioParent').value = member.originalParentId || '';
+            }
+
+            document.getElementById('memberModal').classList.add('active');
+        }
+
+        function closeMemberModal() {
+            document.getElementById('memberModal').classList.remove('active');
+        }
+
+        function populateParentDropdowns(excludeId = null) {
+            const family = getCurrentFamily();
+            const options = '<option value="">None</option>' +
+                family.members
+                    .filter(m => m.id !== excludeId)
+                    .map(m => `<option value="${m.id}">${m.name}</option>`)
+                    .join('');
+
+            document.getElementById('memberParent').innerHTML = options;
+            document.getElementById('memberSecondParent').innerHTML = options;
+            document.getElementById('memberBioParent').innerHTML = '<option value="">Unknown</option>' + options.replace('<option value="">None</option>', '');
+        }
+
+        function saveMember(event) {
+            event.preventDefault();
+            saveToHistory();
+
+            const family = getCurrentFamily();
+            const id = document.getElementById('memberId').value || generateId();
+            const isNew = !document.getElementById('memberId').value;
+
+            const member = {
+                id,
+                name: document.getElementById('memberName').value,
+                gender: document.getElementById('memberGender').value,
+                dob: document.getElementById('memberDob').value,
+                deathDate: document.getElementById('memberDeath').value || null,
+                parentId: document.getElementById('memberParent').value || null,
+                secondParentId: document.getElementById('memberSecondParent').value || null,
+                spouseName: document.getElementById('memberSpouse').value || null,
+                marriageDate: document.getElementById('memberMarriage').value || null,
+                isAdopted: document.getElementById('memberAdopted').checked,
+                originalParentId: document.getElementById('memberAdopted').checked ?
+                    document.getElementById('memberBioParent').value || null : null,
+                color: selectedColor,
+                image: imageData,
+                notes: document.getElementById('memberNotes').value || null,
+                location: {
+                    country: document.getElementById('memberCountry').value || null,
+                    state: document.getElementById('memberState').value || null,
+                    city: document.getElementById('memberCity').value || null
+                }
+            };
+
+            if (isNew) {
+                family.members.push(member);
+            } else {
+                const index = family.members.findIndex(m => m.id === id);
+                if (index !== -1) {
+                    family.members[index] = member;
+                }
+            }
+
+            closeMemberModal();
+            renderApp();
+            showToast(isNew ? 'Member added successfully!' : 'Member updated successfully!', 'success');
+
+            // Auto-save
+            localStorage.setItem('familyTreePro', JSON.stringify(appData));
+        }
+
+        function confirmDeleteMember() {
+            const member = getMember(currentMemberId);
+            if (!member) return;
+
+            showConfirmDialog(
+                '⚠️',
+                `Delete ${member.name}?`,
+                'This will remove this member and reassign their children to have no parent.',
+                () => deleteMember(currentMemberId)
+            );
+        }
+
+        function deleteMember(id) {
+            saveToHistory();
+
+            const family = getCurrentFamily();
+
+            // Reassign children
+            family.members.forEach(m => {
+                if (m.parentId === id) m.parentId = null;
+                if (m.secondParentId === id) m.secondParentId = null;
+                if (m.originalParentId === id) m.originalParentId = null;
+            });
+
+            // Remove member
+            family.members = family.members.filter(m => m.id !== id);
+
+            closeDetailPanel();
+            closeConfirmModal();
+            renderApp();
+            showToast('Member deleted', 'info');
+
+            localStorage.setItem('familyTreePro', JSON.stringify(appData));
+        }
+
+        // ==================== DETAIL PANEL ====================
+        function showMemberDetail(id) {
+            currentMemberId = id;
+            const member = getMember(id);
+            if (!member) return;
+
+            const panel = document.getElementById('detailPanel');
+            const header = document.getElementById('detailHeader');
+
+            // Update header color
+            header.style.background = `linear-gradient(135deg, ${member.color}, ${adjustColor(member.color, -30)})`;
+
+            // Avatar
+            document.getElementById('detailAvatar').innerHTML = member.image ?
+                `<img src="${member.image}" alt="${member.name}">` :
+                `<div class="detail-avatar-placeholder">${getInitials(member.name)}</div>`;
+
+            // Name and dates
+            document.getElementById('detailName').textContent = member.name;
+            document.getElementById('detailDates').textContent = getYearRange(member);
+
+            // Badges
+            let badges = '';
+            if (member.isAdopted) badges += '<span class="badge badge-adopted">Adopted</span>';
+            if (member.deathDate) badges += '<span class="badge badge-deceased">Deceased</span>';
+            if (member.gender) badges += `<span class="badge">${member.gender === 'male' ? '♂️ Male' : member.gender === 'female' ? '♀️ Female' : '⚧️ Other'}</span>`;
+            document.getElementById('detailBadges').innerHTML = badges;
+
+            // Body content
+            let body = '';
+
+            // Personal Info
+            body += `<div class="detail-section">
+                <h4>Personal Information</h4>`;
+
+            if (member.dob) {
+                const age = calculateAge(member.dob, member.deathDate);
+                body += `<div class="detail-info-row">
+                    <div class="detail-info-icon">🎂</div>
+                    <div class="detail-info-content">
+                        <div class="detail-info-label">Date of Birth</div>
+                        <div class="detail-info-value">${formatDate(member.dob)} (${age} years${member.deathDate ? ' old at death' : ''})</div>
+                    </div>
+                </div>`;
+            }
+
+            if (member.deathDate) {
+                body += `<div class="detail-info-row">
+                    <div class="detail-info-icon">🕊️</div>
+                    <div class="detail-info-content">
+                        <div class="detail-info-label">Date of Death</div>
+                        <div class="detail-info-value">${formatDate(member.deathDate)}</div>
+                    </div>
+                </div>`;
+            }
+
+            if (member.location?.city || member.location?.state || member.location?.country) {
+                const loc = [member.location.city, member.location.state, member.location.country].filter(Boolean).join(', ');
+                body += `<div class="detail-info-row">
+                    <div class="detail-info-icon">📍</div>
+                    <div class="detail-info-content">
+                        <div class="detail-info-label">Location</div>
+                        <div class="detail-info-value">${loc}</div>
+                    </div>
+                </div>`;
+            }
+
+            body += '</div>';
+
+            // Family Info
+            body += `<div class="detail-section">
+                <h4>Family Relationships</h4>`;
+
+            const parent = member.parentId ? getMember(member.parentId) : null;
+            if (parent) {
+                body += `<div class="detail-info-row" style="cursor:pointer" onclick="showMemberDetail('${parent.id}')">
+                    <div class="detail-info-icon">👆</div>
+                    <div class="detail-info-content">
+                        <div class="detail-info-label">Parent</div>
+                        <div class="detail-info-value">${parent.name}</div>
+                    </div>
+                </div>`;
+            }
+
+            const secondParent = member.secondParentId ? getMember(member.secondParentId) : null;
+            if (secondParent) {
+                body += `<div class="detail-info-row" style="cursor:pointer" onclick="showMemberDetail('${secondParent.id}')">
+                    <div class="detail-info-icon">👆</div>
+                    <div class="detail-info-content">
+                        <div class="detail-info-label">Second Parent</div>
+                        <div class="detail-info-value">${secondParent.name}</div>
+                    </div>
+                </div>`;
+            }
+
+            if (member.isAdopted && member.originalParentId) {
+                const bioParent = getMember(member.originalParentId);
+                if (bioParent) {
+                    body += `<div class="detail-info-row" style="cursor:pointer" onclick="showMemberDetail('${bioParent.id}')">
+                        <div class="detail-info-icon">🧬</div>
+                        <div class="detail-info-content">
+                            <div class="detail-info-label">Biological Parent</div>
+                            <div class="detail-info-value">${bioParent.name}</div>
+                        </div>
+                    </div>`;
+                }
+            }
+
+            if (member.spouseName) {
+                body += `<div class="detail-info-row">
+                    <div class="detail-info-icon">💑</div>
+                    <div class="detail-info-content">
+                        <div class="detail-info-label">Spouse</div>
+                        <div class="detail-info-value">${member.spouseName}${member.marriageDate ? ` (m. ${formatDate(member.marriageDate)})` : ''}</div>
+                    </div>
+                </div>`;
+            }
+
+            const children = getCurrentFamily().members.filter(m => m.parentId === member.id || m.secondParentId === member.id);
+            if (children.length > 0) {
+                body += `<div class="detail-info-row">
+                    <div class="detail-info-icon">👶</div>
+                    <div class="detail-info-content">
+                        <div class="detail-info-label">Children (${children.length})</div>
+                        <div class="detail-info-value">${children.map(c =>
+                    `<span style="cursor:pointer;text-decoration:underline" onclick="showMemberDetail('${c.id}')">${c.name}</span>`
+                ).join(', ')}</div>
+                    </div>
+                </div>`;
+            }
+
+            body += '</div>';
+
+            // Notes
+            if (member.notes) {
+                body += `<div class="detail-section">
+                    <h4>Notes</h4>
+                    <div class="detail-notes">${member.notes}</div>
+                </div>`;
+            }
+
+            document.getElementById('detailBody').innerHTML = body;
+
+            panel.classList.add('active');
+            renderMemberList(); // Update highlight
+        }
+
+        function closeDetailPanel() {
+            document.getElementById('detailPanel').classList.remove('active');
+            currentMemberId = null;
+            renderMemberList();
+        }
+
+        function editCurrentMember() {
+            const member = getMember(currentMemberId);
+            if (member) {
+                closeDetailPanel();
+                openEditMemberModal(member);
+            }
+        }
+
+        function viewMemberSubtree() {
+            if (!currentMemberId) return;
+            viewSubtree(currentMemberId);
+            closeDetailPanel();
+        }
+
+        // ==================== SUBTREE NAVIGATION ====================
+        function viewSubtree(memberId) {
+            const member = getMember(memberId);
+            if (!member) return;
+
+            // Add to view stack
+            if (currentRootId) {
+                viewStack.push(currentRootId);
+            }
+
+            currentRootId = memberId;
+            updateBreadcrumbs();
+            renderTree();
+        }
+
+        function updateBreadcrumbs() {
+            const breadcrumbs = document.getElementById('breadcrumbs');
+            let html = '<span class="breadcrumb-item" onclick="goToMainTree()">Main Tree</span>';
+
+            viewStack.forEach((id, index) => {
+                const member = getMember(id);
+                if (member) {
+                    html += `<span class="breadcrumb-separator">›</span>`;
+                    html += `<span class="breadcrumb-item" onclick="goToBreadcrumb(${index})">${member.name}</span>`;
+                }
+            });
+
+            if (currentRootId) {
+                const current = getMember(currentRootId);
+                if (current) {
+                    html += `<span class="breadcrumb-separator">›</span>`;
+                    html += `<span class="breadcrumb-item active">${current.name}</span>`;
+                }
+            }
+
+            breadcrumbs.innerHTML = html;
+        }
+
+        function goToMainTree() {
+            viewStack = [];
+            currentRootId = null;
+            updateBreadcrumbs();
+            renderTree();
+        }
+
+        function goToBreadcrumb(index) {
+            currentRootId = viewStack[index];
+            viewStack = viewStack.slice(0, index);
+            updateBreadcrumbs();
+            renderTree();
+        }
+
+        // ==================== FAMILY MANAGEMENT ====================
+        function switchFamily(familyId) {
+            appData.currentFamilyId = familyId;
+            currentRootId = null;
+            viewStack = [];
+            updateBreadcrumbs();
+            renderApp();
+        }
+
+        function openNewFamilyModal() {
+            document.getElementById('newFamilyName').value = '';
+            document.getElementById('newFamilyModal').classList.add('active');
+        }
+
+        function closeNewFamilyModal() {
+            document.getElementById('newFamilyModal').classList.remove('active');
+        }
+
+        function createNewFamily(event) {
+            event.preventDefault();
+            const name = document.getElementById('newFamilyName').value;
+            const id = generateId();
+
+            appData.families[id] = {
+                id,
+                name,
+                members: []
+            };
+
+            appData.currentFamilyId = id;
+            closeNewFamilyModal();
+            renderApp();
+            showToast('Family created!', 'success');
+            saveData();
+        }
+
+        function openRenameFamilyModal() {
+            const family = getCurrentFamily();
+            document.getElementById('renameFamilyName').value = family.name;
+            document.getElementById('renameFamilyModal').classList.add('active');
+        }
+
+        function closeRenameFamilyModal() {
+            document.getElementById('renameFamilyModal').classList.remove('active');
+        }
+
+        function renameFamily(event) {
+            event.preventDefault();
+            const family = getCurrentFamily();
+            family.name = document.getElementById('renameFamilyName').value;
+            closeRenameFamilyModal();
+            renderApp();
+            showToast('Family renamed!', 'success');
+            saveData();
+        }
+
+        function confirmDeleteFamily() {
+            if (Object.keys(appData.families).length <= 1) {
+                showToast('Cannot delete the only family', 'error');
+                return;
+            }
+
+            const family = getCurrentFamily();
+            showConfirmDialog(
+                '⚠️',
+                `Delete ${family.name}?`,
+                'This will permanently delete this family and all its members.',
+                deleteCurrentFamily
+            );
+        }
+
+        function deleteCurrentFamily() {
+            const currentId = appData.currentFamilyId;
+            delete appData.families[currentId];
+            appData.currentFamilyId = Object.keys(appData.families)[0];
+            closeConfirmModal();
+            renderApp();
+            showToast('Family deleted', 'info');
+            saveData();
+        }
+
+        // ==================== RELATIONSHIP FINDER ====================
+        function openRelationshipFinder() {
+            const family = getCurrentFamily();
+            const options = family.members.map(m =>
+                `<option value="${m.id}">${m.name}</option>`
+            ).join('');
+
+            document.getElementById('relationPerson1').innerHTML = '<option value="">Select person</option>' + options;
+            document.getElementById('relationPerson2').innerHTML = '<option value="">Select person</option>' + options;
+            document.getElementById('relationshipModal').classList.add('active');
+        }
+
+        function closeRelationshipModal() {
+            document.getElementById('relationshipModal').classList.remove('active');
+        }
+
+        function findRelationship() {
+            const id1 = document.getElementById('relationPerson1').value;
+            const id2 = document.getElementById('relationPerson2').value;
+
+            if (!id1 || !id2) {
+                showToast('Please select both persons', 'error');
+                return;
+            }
+
+            if (id1 === id2) {
+                showToast('Please select two different persons', 'error');
+                return;
+            }
+
+            const person1 = getMember(id1);
+            const person2 = getMember(id2);
+            const relationship = calculateRelationship(id1, id2);
+
+            closeRelationshipModal();
+            showRelationshipResult(person1, person2, relationship);
+        }
+
+        function calculateRelationship(id1, id2) {
+            const family = getCurrentFamily();
+            const members = family.members;
+
+            function getAncestors(id, depth = 0) {
+                const member = members.find(m => m.id === id);
+                if (!member) return [];
+
+                const result = [{ id, depth }];
+                if (member.parentId) {
+                    result.push(...getAncestors(member.parentId, depth + 1));
+                }
+                if (member.secondParentId) {
+                    result.push(...getAncestors(member.secondParentId, depth + 1));
+                }
+                return result;
+            }
+
+            function getParentChain(id) {
+                const result = [];
+                let current = members.find(m => m.id === id);
+                while (current) {
+                    result.push(current);
+                    current = current.parentId ? members.find(m => m.id === current.parentId) : null;
+                }
+                return result;
+            }
+
+            const person1 = members.find(m => m.id === id1);
+            const person2 = members.find(m => m.id === id2);
+
+            // Direct parent-child
+            if (person2.parentId === id1 || person2.secondParentId === id1) {
+                return person1.gender === 'male' ? 'Father' : person1.gender === 'female' ? 'Mother' : 'Parent';
+            }
+            if (person1.parentId === id2 || person1.secondParentId === id2) {
+                return person1.gender === 'male' ? 'Son' : person1.gender === 'female' ? 'Daughter' : 'Child';
+            }
+
+            // Siblings
+            if ((person1.parentId && person1.parentId === person2.parentId) ||
+                (person1.secondParentId && person1.secondParentId === person2.secondParentId)) {
+                return person1.gender === 'male' ? 'Brother' : person1.gender === 'female' ? 'Sister' : 'Sibling';
+            }
+
+            // Grandparent/grandchild
+            const chain1 = getParentChain(id1);
+            const chain2 = getParentChain(id2);
+
+            for (let i = 0; i < chain2.length; i++) {
+                if (chain2[i].id === id1) {
+                    if (i === 2) return person1.gender === 'male' ? 'Grandfather' : person1.gender === 'female' ? 'Grandmother' : 'Grandparent';
+                    if (i === 3) return person1.gender === 'male' ? 'Great-Grandfather' : person1.gender === 'female' ? 'Great-Grandmother' : 'Great-Grandparent';
+                    if (i > 3) return `${i - 1}x Great-Grandparent`;
+                }
+            }
+
+            for (let i = 0; i < chain1.length; i++) {
+                if (chain1[i].id === id2) {
+                    if (i === 2) return person1.gender === 'male' ? 'Grandson' : person1.gender === 'female' ? 'Granddaughter' : 'Grandchild';
+                    if (i === 3) return person1.gender === 'male' ? 'Great-Grandson' : person1.gender === 'female' ? 'Great-Granddaughter' : 'Great-Grandchild';
+                    if (i > 3) return `${i - 1}x Great-Grandchild`;
+                }
+            }
+
+            // Uncle/Aunt/Nephew/Niece
+            const ancestors1 = getAncestors(id1);
+            const ancestors2 = getAncestors(id2);
+
+            // Check for common ancestor
+            for (const a1 of ancestors1) {
+                for (const a2 of ancestors2) {
+                    if (a1.id === a2.id && a1.id !== id1 && a2.id !== id2) {
+                        const diff = Math.abs(a1.depth - a2.depth);
+                        const min = Math.min(a1.depth, a2.depth);
+
+                        if (min === 1 && diff === 1) {
+                            if (a1.depth < a2.depth) {
+                                return person1.gender === 'male' ? 'Uncle' : person1.gender === 'female' ? 'Aunt' : 'Pibling';
+                            } else {
+                                return person1.gender === 'male' ? 'Nephew' : person1.gender === 'female' ? 'Niece' : 'Nibling';
+                            }
+                        }
+
+                        if (a1.depth === a2.depth && a1.depth === 2) {
+                            return 'Cousin';
+                        }
+
+                        if (a1.depth === a2.depth) {
+                            return `${getOrdinal(a1.depth - 1)} Cousin`;
+                        }
+
+                        return 'Relative';
+                    }
+                }
+            }
+
+            // Check for spouse relationship
+            if (person1.spouseName && person1.spouseName.toLowerCase() === person2.name.toLowerCase()) {
+                return 'Spouse';
+            }
+
+            return 'Not directly related';
+        }
+
+        function getOrdinal(n) {
+            const s = ['th', 'st', 'nd', 'rd'];
+            const v = n % 100;
+            return n + (s[(v - 20) % 10] || s[v] || s[0]);
+        }
+
+        function showRelationshipResult(person1, person2, relationship) {
+            const content = document.getElementById('relationshipContent');
+            content.innerHTML = `
+                <div class="relationship-member">
+                    <div class="relationship-member-avatar" style="background: ${person1.color}">
+                        ${person1.image ? `<img src="${person1.image}">` : `<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:24px">${getInitials(person1.name)}</div>`}
+                    </div>
+                    <div class="relationship-member-name">${person1.name}</div>
+                </div>
+                <div class="relationship-result">
+                    <div style="font-size:24px;margin-bottom:8px">→</div>
+                    <div class="relationship-type">${relationship}</div>
+                    <div style="font-size:11px;color:rgba(255,255,255,0.5);margin-top:4px">of</div>
+                </div>
+                <div class="relationship-member">
+                    <div class="relationship-member-avatar" style="background: ${person2.color}">
+                        ${person2.image ? `<img src="${person2.image}">` : `<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:24px">${getInitials(person2.name)}</div>`}
+                    </div>
+                    <div class="relationship-member-name">${person2.name}</div>
+                </div>
+            `;
+            document.getElementById('relationshipPanel').classList.add('active');
+        }
+
+        function closeRelationshipPanel() {
+            document.getElementById('relationshipPanel').classList.remove('active');
+        }
+
+        // ==================== SEARCH & FILTER ====================
+        function searchMembers(query) {
+            searchQuery = query;
+            renderMemberList();
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.filter === filter);
+            });
+            renderMemberList();
+        }
+
+        // ==================== ZOOM CONTROLS ====================
+        function zoomIn() {
+            svg.transition().duration(300).call(zoom.scaleBy, 1.3);
+        }
+
+        function zoomOut() {
+            svg.transition().duration(300).call(zoom.scaleBy, 0.7);
+        }
+
+        function resetZoom() {
+            const bounds = g.node()?.getBBox();
+            if (!bounds) return;
+
+            const container = document.getElementById('treeContainer');
+            const fullWidth = container.clientWidth;
+            const fullHeight = container.clientHeight;
+
+            const width = bounds.width;
+            const height = bounds.height;
+
+            const midX = bounds.x + width / 2;
+            const midY = bounds.y + height / 2;
+
+            const scale = 0.8 / Math.max(width / fullWidth, height / fullHeight);
+            const translate = [fullWidth / 2 - scale * midX, fullHeight / 2 - scale * midY];
+
+            svg.transition()
+                .duration(500)
+                .call(zoom.transform, d3.zoomIdentity.translate(translate[0], translate[1]).scale(scale));
+        }
+
+        // ==================== EXPORT FUNCTIONS ====================
+        function exportJSON() {
+            const data = JSON.stringify(appData, null, 2);
+            downloadFile(data, 'family-tree-data.json', 'application/json');
+            showToast('JSON exported!', 'success');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.families) {
+                        saveToHistory();
+                        appData = data;
+                        renderApp();
+                        saveData();
+                        showToast('Data imported successfully!', 'success');
+                    } else {
+                        showToast('Invalid file format', 'error');
+                    }
+                } catch (err) {
+                    showToast('Failed to parse file', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        async function exportPNG(mode) {
+            showToast('Generating PNG...', 'info');
+
+            try {
+                const svgElement = document.getElementById('tree-svg');
+                const canvas = await html2canvas(document.querySelector('.tree-container'), {
+                    backgroundColor: '#1e1b4b',
+                    scale: 2
+                });
+
+                const link = document.createElement('a');
+                link.download = `family-tree-${mode}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+
+                showToast('PNG exported!', 'success');
+            } catch (err) {
+                showToast('Export failed: ' + err.message, 'error');
+            }
+        }
+
+        async function exportPDF(mode) {
+            showToast('Generating PDF...', 'info');
+
+            try {
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('l', 'mm', 'a4');
+
+                const family = getCurrentFamily();
+
+                // Title page
+                pdf.setFontSize(32);
+                pdf.setTextColor(99, 102, 241);
+                pdf.text(family.name, 148, 80, { align: 'center' });
+
+                pdf.setFontSize(14);
+                pdf.setTextColor(100);
+                pdf.text('Family Tree', 148, 95, { align: 'center' });
+                pdf.text(`Generated on ${new Date().toLocaleDateString()}`, 148, 105, { align: 'center' });
+                pdf.text(`${family.members.length} members`, 148, 115, { align: 'center' });
+
+                // Members list
+                pdf.addPage();
+                pdf.setFontSize(20);
+                pdf.setTextColor(0);
+                pdf.text('Family Members', 20, 20);
+
+                let y = 35;
+                let members = mode === 'male' ?
+                    family.members.filter(m => m.gender === 'male') :
+                    family.members;
+
+                members.forEach((member, index) => {
+                    if (y > 180) {
+                        pdf.addPage();
+                        y = 20;
+                    }
+
+                    pdf.setFontSize(12);
+                    pdf.setTextColor(99, 102, 241);
+                    pdf.text(member.name, 20, y);
+
+                    pdf.setFontSize(10);
+                    pdf.setTextColor(100);
+                    const info = [];
+                    if (member.dob) info.push(`Born: ${formatDate(member.dob)}`);
+                    if (member.deathDate) info.push(`Died: ${formatDate(member.deathDate)}`);
+                    if (member.location?.city) info.push(`Location: ${member.location.city}`);
+                    pdf.text(info.join(' | '), 20, y + 5);
+
+                    y += 15;
+                });
+
+                pdf.save(`family-tree-${mode}.pdf`);
+                showToast('PDF exported!', 'success');
+            } catch (err) {
+                showToast('Export failed: ' + err.message, 'error');
+            }
+        }
+
+        function saveForGitHub() {
+            const htmlContent = document.documentElement.outerHTML;
+
+            // Inject data into HTML
+            const dataScript = `<script>const EMBEDDED_DATA = ${JSON.stringify(appData)};<\/script>`;
+            const modifiedHtml = htmlContent.replace('</head>', `${dataScript}\n</head>`);
+
+            downloadFile(modifiedHtml, 'family-tree.html', 'text/html');
+            showToast('HTML file ready for GitHub Pages!', 'success');
+        }
+
+        function downloadFile(content, filename, type) {
+            const blob = new Blob([content], { type });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ==================== LOCATION HELPERS ====================
+        function loadStates() {
+            const country = document.getElementById('memberCountry').value;
+            const stateSelect = document.getElementById('memberState');
+            stateSelect.innerHTML = '<option value="">Select state</option>';
+
+            if (country && LOCATIONS[country]) {
+                Object.keys(LOCATIONS[country]).forEach(state => {
+                    stateSelect.innerHTML += `<option value="${state}">${state}</option>`;
+                });
+            }
+
+            document.getElementById('memberCity').value = '';
+            document.getElementById('citySuggestions').innerHTML = '';
+        }
+
+        function loadCities() {
+            const country = document.getElementById('memberCountry').value;
+            const state = document.getElementById('memberState').value;
+            const datalist = document.getElementById('citySuggestions');
+            datalist.innerHTML = '';
+
+            if (country && state && LOCATIONS[country]?.[state]) {
+                LOCATIONS[country][state].forEach(city => {
+                    datalist.innerHTML += `<option value="${city}">`;
+                });
+            }
+        }
+
+        // ==================== UI HELPERS ====================
+        function toggleAdoptionFields() {
+            const checked = document.getElementById('memberAdopted').checked;
+            document.getElementById('adoptionFields').style.display = checked ? 'grid' : 'none';
+        }
+
+        function previewImage(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                imageData = e.target.result;
+                document.getElementById('imagePreview').innerHTML = `<img src="${imageData}">`;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function toggleDropdown(id) {
+            const dropdown = document.getElementById(id);
+            document.querySelectorAll('.dropdown').forEach(d => {
+                if (d.id !== id) d.classList.remove('active');
+            });
+            dropdown.classList.toggle('active');
+        }
+
+        // Close dropdowns when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.dropdown')) {
+                document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('active'));
+            }
+        });
+
+        function toggleMobileSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+
+        function showConfirmDialog(icon, title, text, callback) {
+            document.getElementById('confirmIcon').textContent = icon;
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmText').textContent = text;
+            confirmCallback = callback;
+            document.getElementById('confirmModal').classList.add('active');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.remove('active');
+            confirmCallback = null;
+        }
+
+        function confirmAction() {
+            if (confirmCallback) {
+                confirmCallback();
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `
+                <span>${type === 'success' ? '✓' : type === 'error' ? '✕' : 'ℹ️'}</span>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ==================== UTILITY FUNCTIONS ====================
+        function getInitials(name) {
+            return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+        }
+
+        function truncate(str, len) {
+            if (!str) return '';
+            return str.length > len ? str.slice(0, len) + '…' : str;
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+        }
+
+        function getYearRange(member) {
+            const birth = member.dob ? new Date(member.dob).getFullYear() : '?';
+            const death = member.deathDate ? new Date(member.deathDate).getFullYear() : (member.dob ? 'Present' : '');
+            return death ? `${birth} - ${death}` : (birth !== '?' ? `b. ${birth}` : '');
+        }
+
+        function calculateAge(dob, deathDate = null) {
+            const birth = new Date(dob);
+            const end = deathDate ? new Date(deathDate) : new Date();
+            let age = end.getFullYear() - birth.getFullYear();
+            const m = end.getMonth() - birth.getMonth();
+            if (m < 0 || (m === 0 && end.getDate() < birth.getDate())) {
+                age--;
+            }
+            return age;
+        }
+
+        function adjustColor(color, amount) {
+            const hex = color.replace('#', '');
+            const num = parseInt(hex, 16);
+            const r = Math.min(255, Math.max(0, (num >> 16) + amount));
+            const g = Math.min(255, Math.max(0, ((num >> 8) & 0x00FF) + amount));
+            const b = Math.min(255, Math.max(0, (num & 0x0000FF) + amount));
+            return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
+        }
+
+        // Initialize history
+        saveToHistory();
+    </script>
+</body>
+</html>
